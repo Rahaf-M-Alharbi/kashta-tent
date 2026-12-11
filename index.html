@@ -1221,7 +1221,7 @@ function walkStep() {
   const f = THREE.MathUtils.clamp((keys.w ? 1 : 0) - (keys.s ? 1 : 0) + joy.y, -1, 1), sd = THREE.MathUtils.clamp((keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x, -1, 1);
   if (walk.seat) walk.pos.lerp(walk.seat, Math.min(dt * 2.5, 1));
   if (f || sd) walk.seat = null;
-  const fx_ = -Math.sin(walk.yaw), fz_ = -Math.cos(walk.yaw), sp = 4.2 * (keys.shift ? 1.7 : 1), ac = Math.min(dt * 9, 1); // velocity eases in and out instead of snapping
+  const fx_ = -Math.sin(walk.yaw), fz_ = -Math.cos(walk.yaw), sp = 7 * (keys.shift ? 1.6 : 1), ac = Math.min(dt * 9, 1); // velocity eases in and out instead of snapping
   walk.vx += ((fx_ * f - fz_ * sd) * sp - walk.vx) * ac; walk.vz += ((fz_ * f + fx_ * sd) * sp - walk.vz) * ac;
   if (Math.hypot(walk.vx, walk.vz) > 0.01 && !walk.seat) {
     const dx = walk.vx * dt, dz = walk.vz * dt;
