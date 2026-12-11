@@ -1079,7 +1079,9 @@ function sfx(k) {
 const SND = { 'صبّ القهوة': 'pour', 'أشعل': 'whoosh', 'بخور': 'hiss', 'شغّل': 'stove', 'صبّ الأرز': 'rice', 'اطبخ': 'sizzle', 'اسكب': 'rice', 'وزّع': 'card', 'ارمِ حطبة': 'thump', 'أخِفه': 'squeak', 'الأنوار': 'click', 'اجلس': 'sit' };
 function audioStep() { if (fireG) fireG.gain.value = 0.02 * THREE.MathUtils.clamp(1 - Math.hypot(camera.position.x - 1, camera.position.z - 5.8) / 12, 0.05, 1); }
 const muteBtn = document.getElementById('mutebtn');
-muteBtn.onclick = () => { initAudio(); muted = !muted; if (master) master.gain.value = muted ? 0 : eerie.locked ? 0.25 : 0.8; muteBtn.textContent = muted ? '🔇 الصوت' : '🔊 الصوت'; };
+muteBtn.onclick = () => { initAudio(); muted = !muted; if (master) master.gain.value = muted ? 0 : eerie.locked ? 0.25 : 0.8; if (AC) (muted ? AC.suspend() : AC.resume()); muteBtn.textContent = muted ? '🔇 الصوت' : '🔊 الصوت'; };
+document.addEventListener('visibilitychange', () => { if (AC) (document.hidden || muted ? AC.suspend() : AC.resume()); }); // silent when the tab or phone screen is off
+addEventListener('pagehide', () => { if (AC) AC.suspend(); });
 addEventListener('pointerdown', initAudio, { once: true }); addEventListener('keydown', initAudio, { once: true }); addEventListener('wheel', initAudio, { once: true });
 
 // ---------- clickable hotspots: each one plays with its object ----------
