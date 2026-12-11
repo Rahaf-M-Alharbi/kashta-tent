@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+dbg.html
+.claude/
+# personal design references, not part of the published site
+references/
