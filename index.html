@@ -797,10 +797,11 @@ const look = path([[-1.2, 0.6, 2], [-6, 0.8, 1], [1, 0.1, 5.9], [1.1, 0.15, 7.1]
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let t = 0;
 
+let baseFov = 45, zoom = 1, zoomCur = 1; // pinch-to-zoom narrows the field of view
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
-  camera.fov = camera.aspect < 1 ? 84 : 45;
+  baseFov = camera.aspect < 1 ? 84 : 45; camera.fov = baseFov / zoomCur;
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
@@ -1155,8 +1156,15 @@ function updateSpots() {
 // ---------- drag to look (scroll still moves you; scrolling eases the view back) ----------
 let lookYaw = 0, lookPitch = 0, lookYawGoal = 0, lookPitchGoal = 0, dragging = null;
 const cvs = renderer.domElement;
-cvs.addEventListener('pointerdown', (e) => { dragging = { x: e.clientX, y: e.clientY }; cvs.setPointerCapture(e.pointerId); });
+const touches = new Map(); let pinch = null;
+const pinchDist = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+cvs.addEventListener('pointerdown', (e) => {
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { cvs.setPointerCapture(e.pointerId); } catch {}
+  if (touches.size === 2) { pinch = { d0: pinchDist(), z0: zoom }; dragging = null; } else if (touches.size === 1) dragging = { x: e.clientX, y: e.clientY };
+});
 cvs.addEventListener('pointermove', (e) => {
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && touches.size === 2) { zoom = THREE.MathUtils.clamp(pinch.z0 * pinchDist() / pinch.d0, 1, 3.5); return; }
   if (!dragging) return;
   if (walk) {
     walk.yaw -= (e.clientX - dragging.x) * (e.pointerType === 'touch' ? 0.009 : 0.006);
@@ -1167,9 +1175,9 @@ cvs.addEventListener('pointermove', (e) => {
   lookPitchGoal = THREE.MathUtils.clamp(lookPitchGoal - (e.clientY - dragging.y) * 0.004, -0.7, 0.7);
   dragging = { x: e.clientX, y: e.clientY };
 });
-const endDrag = () => { dragging = null; };
+const endDrag = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; dragging = null; };
 cvs.addEventListener('pointerup', endDrag); cvs.addEventListener('pointercancel', endDrag);
-cvs.addEventListener('dblclick', () => { lookYawGoal = lookPitchGoal = 0; });
+cvs.addEventListener('dblclick', () => { lookYawGoal = lookPitchGoal = 0; zoom = 1; });
 addEventListener('scroll', () => { lookYawGoal = lookPitchGoal = 0; });
 
 // ---------- free walking (WASD / arrows / on-screen pad); scrolling returns to the tour ----------
@@ -1246,6 +1254,7 @@ renderer.setAnimationLoop(() => {
   ld.applyAxisAngle(V(0, 1, 0), lookYaw);
   ld.applyAxisAngle(V(ld.z, 0, -ld.x).normalize(), lookPitch);
   camera.lookAt(camPos.clone().add(ld));
+  if (Math.abs(zoom - zoomCur) > 0.001) { zoomCur += (zoom - zoomCur) * 0.25; camera.fov = baseFov / zoomCur; camera.updateProjectionMatrix(); }
   updateSpots();
   burn(reduced ? 1.3 : performance.now() / 1000);
   puff(reduced ? 1.3 : performance.now() / 1000);
