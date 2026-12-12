@@ -1113,10 +1113,9 @@ gbGroup.scale.setScalar(2);
 }
 const gbModal = document.createElement('div');
 gbModal.id = 'gbmodal'; gbModal.hidden = true;
-gbModal.innerHTML = '<iframe title="دفتر الضيوف" loading="lazy"></iframe><button id="gbclose" aria-label="إغلاق">×</button>';
+gbModal.innerHTML = '<iframe title="دفتر الضيوف" loading="lazy"></iframe>';
 document.body.appendChild(gbModal);
 const gbClose = () => { gbModal.hidden = true; gbModal.firstChild.removeAttribute('src'); };
-gbModal.querySelector('#gbclose').onclick = gbClose;
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !gbModal.hidden) gbClose(); });
 const gbOpen = () => { gbModal.firstChild.src = 'guestbook.html'; gbModal.hidden = false; };
 { const gbCvs = renderer.domElement, ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
