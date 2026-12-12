@@ -29,6 +29,10 @@
   #joy[hidden] { display: none; }
   #joyknob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 0 10px rgba(0,0,0,.4); pointer-events: none; }
   @media (pointer: coarse) { .spot { padding: 9px; gap: 0; font-size: 0; border: 0; background: none; animation: none; } .spot::before { width: 8px; height: 8px; } .spot.tip { gap: 5px; padding: 5px 10px 5px 8px; font-size: 11px; z-index: 3; border: 1px solid rgba(255,255,255,.65); background: rgba(25,15,10,.8); } #walkbtn, #mutebtn { padding: 12px 16px; } p { font-size: 13px; } }
+  #gbmodal { position: fixed; inset: 0; z-index: 10; background: rgba(5,10,25,.8); display: flex; align-items: center; justify-content: center; }
+  #gbmodal[hidden] { display: none; }
+  #gbmodal iframe { width: min(1000px, 96vw); height: 92vh; border: 0; border-radius: 12px; background: #0b1630; }
+  #gbclose { position: absolute; top: 12px; right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.2); color: #fff; font-size: 22px; cursor: pointer; }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -1084,6 +1088,38 @@ document.addEventListener('visibilitychange', () => { if (AC) (document.hidden |
 addEventListener('pagehide', () => { if (AC) AC.suspend(); });
 addEventListener('pointerdown', initAudio, { once: true }); addEventListener('keydown', initAudio, { once: true }); addEventListener('wheel', initAudio, { once: true });
 
+// ---------- guestbook: closed leather book on the tent floor, opens guestbook.html ----------
+const gbGroup = new THREE.Group(); gbGroup.position.set(1.5, 0, 0.8); gbGroup.rotation.y = 0.5; scene.add(gbGroup);
+gbGroup.scale.setScalar(2);
+{ // open guestbook on a low wooden stand: V-shaped pages, blue cover, ribbon, a few stickers
+  const wood = mat({ color: 0x6b4423, roughness: 0.8 });
+  const cover = mat({ color: 0x1f3f8f, roughness: 0.6, emissive: 0x0a1a48 });
+  const paper = mat({ color: 0xf0e8d4, roughness: 1, emissive: 0x3a3626 });
+  const ink = mat({ color: 0x8a7a5a });
+  const put = (o, parent = gbGroup) => { parent.add(o); return o; };
+  put(add(new THREE.BoxGeometry(0.4, 0.03, 0.28), wood, 0, 0.015, 0));
+  put(add(new THREE.BoxGeometry(0.42, 0.012, 0.3), wood, 0, 0.006, 0));
+  put(add(new THREE.BoxGeometry(0.012, 0.05, 0.22), cover, 0, 0.055, 0)); // spine
+  const dots = [[0xd9b25a, -0.1, -0.05], [0x9b1b1f, -0.06, 0.06], [0x1f5b34, 0.07, -0.06], [0xd9a514, 0.1, 0.05], [0xe8501a, 0.05, 0.02]];
+  for (const s of [-1, 1]) {
+    const half = put(new THREE.Group()); half.position.set(0, 0.045, 0); half.rotation.z = s * 0.1;
+    put(add(new THREE.BoxGeometry(0.16, 0.012, 0.23), cover, s * 0.08, 0, 0), half);
+    put(add(new THREE.BoxGeometry(0.145, 0.022, 0.21), paper, s * 0.078, 0.016, 0), half);
+    for (let i = 0; i < 4; i++) put(add(new THREE.BoxGeometry(0.1, 0.0015, 0.004), ink, s * 0.08, 0.028, -0.07 + i * 0.045), half);
+    for (const [c, x, z] of dots) if (Math.sign(x) === s) put(add(new THREE.CylinderGeometry(0.017, 0.017, 0.002, 12), mat({ color: c, emissive: c, emissiveIntensity: 0.25 }), x, 0.03, z), half);
+  }
+  put(add(new THREE.BoxGeometry(0.01, 0.002, 0.1), mat({ color: 0x9b1b1f }), 0, 0.081, 0.17)); // ribbon hanging off the spine
+  const gl = new THREE.PointLight(0xffd9a0, 0.6, 1.5); gl.position.set(0, 0.3, 0); gbGroup.add(gl);
+}
+const gbModal = document.createElement('div');
+gbModal.id = 'gbmodal'; gbModal.hidden = true;
+gbModal.innerHTML = '<iframe title="دفتر الضيوف" loading="lazy"></iframe><button id="gbclose" aria-label="إغلاق">×</button>';
+document.body.appendChild(gbModal);
+const gbClose = () => { gbModal.hidden = true; gbModal.firstChild.removeAttribute('src'); };
+gbModal.querySelector('#gbclose').onclick = gbClose;
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !gbModal.hidden) gbClose(); });
+const gbOpen = () => { gbModal.firstChild.src = 'guestbook.html'; gbModal.hidden = false; };
+
 // ---------- clickable hotspots: each one plays with its object ----------
 const stoveFlame = new THREE.Group();
 for (let n = 0; n < 10; n++) { const a = (n / 10) * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.03, 6), new THREE.MeshBasicMaterial({ color: n % 2 ? 0x5a9bff : 0x9cc8ff })); c.position.set(Math.cos(a) * 0.06, 0.015, Math.sin(a) * 0.06); stoveFlame.add(c); }
@@ -1104,6 +1140,7 @@ const SPOTS = [
   { name: 'الصحن: اضغط لتسكب الأكل أو لتأكل', label: () => (pl.full ? 'كُل' : 'اسكب'), when: () => !pl.pouring && !pl.eating && (pl.full || rc.state === 4), at: V(4.4, 0.3, 6.68), far: 12, act: () => { if (pl.full) plateClear(); else platePour(); } },
   { name: 'ورق البلوت: اضغط للتوزيع', label: 'وزّع', at: V(CX, 0.2, CZ), far: 10, act: () => blTap() },
   { name: 'كومة الحطب: اضغط لترمي حطبة في النار', label: 'ارمِ حطبة', at: V(1.0, 0.35, 4.75), far: 14, act: () => throwLog() },
+  { name: 'دفتر الضيوف: اضغط لتلصق ملصقك', label: 'ضع ملصقك', at: V(1.5, 0.6, 0.8), far: 10, act: () => gbOpen() },
   { name: 'الوانيت: اضغط لتشغيل الأنوار', label: 'الأنوار', at: V(-7.2, 1.5, 1.6), far: 22, act: () => { fx.lights = !fx.lights; } },
 ];
 const camPos = eye.getPoint(0).clone(), camLook = look.getPoint(0).clone();
