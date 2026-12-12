@@ -32,7 +32,7 @@
   #gbmodal { position: fixed; inset: 0; z-index: 10; background: rgba(5,10,25,.8); display: flex; align-items: center; justify-content: center; }
   #gbmodal[hidden] { display: none; }
   #gbmodal iframe { width: min(1000px, 96vw); height: 92vh; border: 0; border-radius: 12px; background: #0b1630; }
-  #gbclose { position: absolute; top: 12px; right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.2); color: #fff; font-size: 22px; cursor: pointer; }
+  #gbclose { position: absolute; z-index: 11; top: calc(10px + env(safe-area-inset-top)); right: 12px; width: 48px; height: 48px; font-weight: 700; border: 0; border-radius: 50%; background: rgba(20,12,10,.85); border: 2px solid rgba(255,255,255,.7); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -1119,6 +1119,17 @@ const gbClose = () => { gbModal.hidden = true; gbModal.firstChild.removeAttribut
 gbModal.querySelector('#gbclose').onclick = gbClose;
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !gbModal.hidden) gbClose(); });
 const gbOpen = () => { gbModal.firstChild.src = 'guestbook.html'; gbModal.hidden = false; };
+{ const gbCvs = renderer.domElement, ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+  gbCvs.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+  gbCvs.addEventListener('pointerup', (e) => {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8 || !gbModal.hidden) return;
+    ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+    if (ray.intersectObject(gbGroup, true).length) { initAudio(); gbOpen(); }
+  });
+  gbCvs.addEventListener('pointermove', (e) => { if (!gbModal.hidden || e.buttons) return; ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); gbCvs.style.cursor = ray.intersectObject(gbGroup, true).length ? 'pointer' : ''; });
+}
+addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'kashta-close') gbClose(); });
+gbModal.addEventListener('click', (e) => { if (e.target === gbModal) gbClose(); });
 
 // ---------- clickable hotspots: each one plays with its object ----------
 const stoveFlame = new THREE.Group();
@@ -1140,7 +1151,7 @@ const SPOTS = [
   { name: 'الصحن: اضغط لتسكب الأكل أو لتأكل', label: () => (pl.full ? 'كُل' : 'اسكب'), when: () => !pl.pouring && !pl.eating && (pl.full || rc.state === 4), at: V(4.4, 0.3, 6.68), far: 12, act: () => { if (pl.full) plateClear(); else platePour(); } },
   { name: 'ورق البلوت: اضغط للتوزيع', label: 'وزّع', at: V(CX, 0.2, CZ), far: 10, act: () => blTap() },
   { name: 'كومة الحطب: اضغط لترمي حطبة في النار', label: 'ارمِ حطبة', at: V(1.0, 0.35, 4.75), far: 14, act: () => throwLog() },
-  { name: 'دفتر الضيوف: اضغط لتلصق ملصقك', label: 'ضع ملصقك', at: V(1.5, 0.6, 0.8), far: 10, act: () => gbOpen() },
+  { name: 'دفتر الضيوف: اضغط لتلصق ملصقك', label: 'ضع ملصقك', at: V(1.5, 0.6, 0.8), far: 40, act: () => gbOpen() },
   { name: 'الوانيت: اضغط لتشغيل الأنوار', label: 'الأنوار', at: V(-7.2, 1.5, 1.6), far: 22, act: () => { fx.lights = !fx.lights; } },
 ];
 const camPos = eye.getPoint(0).clone(), camLook = look.getPoint(0).clone();
